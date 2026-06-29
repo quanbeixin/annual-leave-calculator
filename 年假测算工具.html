@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>年假测算工具 | 法定年假+福利年假 | 按月释放 | 扣除已休</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: #eef2f7;
+            margin: 0;
+            padding: 24px 20px;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+        .main-card {
+            background: white;
+            border-radius: 36px;
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .hero {
+            background: linear-gradient(135deg, #f6fbff, #e8f3fb);
+            color: #173e5c;
+            padding: 28px 32px;
+            border-bottom: 1px solid #dce7f0;
+        }
+        .hero h1 {
+            margin: 0 0 8px;
+            font-size: 1.9rem;
+            font-weight: 700;
+        }
+        .hero p {
+            margin: 0;
+            opacity: 0.85;
+            font-size: 0.95rem;
+        }
+        .form-panel {
+            padding: 28px 32px 20px;
+            background: #ffffff;
+            border-bottom: 1px solid #e9edf2;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr)) minmax(120px, 140px);
+            gap: 22px 16px;
+            margin-bottom: 20px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .field label {
+            font-weight: 700;
+            color: #1e4663;
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+        }
+        .field input, .field select {
+            background: #fbfeff;
+            border: 1px solid #cbdae6;
+            border-radius: 28px;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            outline: none;
+        }
+        .field input:focus, .field select:focus {
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.2);
+        }
+        .hint {
+            font-size: 0.7rem;
+            color: #6f8ea5;
+            margin-top: 4px;
+        }
+        .btn-bar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            height: 100%;
+            padding-top: 0;
+        }
+        .action-field {
+            grid-column: auto;
+            align-self: start;
+            padding-top: 24px;
+        }
+        .action-field label {
+            display: none;
+        }
+        .btn-calc {
+            background: #1f6392;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 40px;
+            font-weight: 700;
+            color: white;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            width: auto;
+            min-width: 140px;
+            min-height: 42px;
+        }
+        .btn-calc:hover {
+            background: #0e4a6f;
+            transform: translateY(-1px);
+        }
+        .result-section {
+            padding: 8px 32px 36px;
+        }
+        .summary-card {
+            background: linear-gradient(114deg, #f4faff 0%, #ffffff 100%);
+            border-radius: 32px;
+            padding: 20px 28px;
+            margin-bottom: 32px;
+            border: 1px solid #dce7f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+        .plan-month-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            border-left: 5px solid #2c7da0;
+            padding-left: 18px;
+        }
+        .plan-month-header h2 {
+            margin: 0;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #173e5c;
+        }
+        .avail-badge {
+            background: #e0f0fa;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: #005f8c;
+        }
+        .metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            margin: 0;
+        }
+        .metric-group-title {
+            margin: 0 0 12px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #173e5c;
+        }
+        .metric-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .metric-column {
+            background: #f8fbfe;
+            border: 1px solid #e0ebf3;
+            border-radius: 22px;
+            padding: 12px;
+        }
+        .metric-column-title {
+            margin: 0 0 10px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #205b7c;
+        }
+        .metric-stack {
+            display: grid;
+            gap: 10px;
+        }
+        .metric {
+            background: white;
+            border-radius: 18px;
+            padding: 12px 16px;
+            flex: 1;
+            min-width: 150px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid #e2ecf5;
+        }
+        .metric-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #5d7f99;
+            letter-spacing: 0.5px;
+        }
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #1d577b;
+            line-height: 1.2;
+        }
+        .metric-value small {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .used-info {
+            background: #fef5e8;
+            border-radius: 26px;
+            padding: 12px 20px;
+            margin-top: 12px;
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .warning-note {
+            font-size: 0.75rem;
+            color: #c26b2e;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 640px;
+        }
+        th {
+            background: #eaf3fa;
+            padding: 14px 8px;
+            font-weight: 700;
+            color: #1a4f6e;
+        }
+        td {
+            padding: 10px 6px;
+            text-align: center;
+            border-bottom: 1px solid #e2edf6;
+        }
+        .highlight-month {
+            background: #fff0cf;
+            font-weight: 700;
+            border-radius: 20px;
+            box-shadow: inset 0 0 0 1px #ffcd7e;
+        }
+        .footnote {
+            margin-top: 28px;
+            background: #f8fbfe;
+            border-radius: 24px;
+            padding: 14px 20px;
+            font-size: 0.7rem;
+            color: #5c7f98;
+            text-align: left;
+            line-height: 1.8;
+        }
+        .footnote-title {
+            display: inline-block;
+            margin-bottom: 4px;
+            color: #1a4f6e;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+        @media (max-width: 1100px) {
+            .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .action-field { grid-column: 2; }
+        }
+        @media (max-width: 680px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .action-field { grid-column: auto; }
+            .btn-calc { width: 100%; }
+            .metric-row { grid-template-columns: 1fr; }
+            .form-panel, .result-section { padding: 20px; }
+            .metric-value { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="main-card">
+        <div class="hero">
+            <h1>年假额度智能测算工具</h1>
+            <p>本工具用于测算指定日期以及离职当日员工可休的法定年假、福利年假额度。</p>
+        </div>
+        <div class="form-panel">
+            <div class="form-grid">
+                <div class="field">
+                    <label>参加工作时间</label>
+                    <input type="date" id="workStartDate" value="2017-04-01">
+                    <div class="hint">用于累计工作年限，决定法定年假天数</div>
+                </div>
+                <div class="field">
+                    <label>入职本公司时间</label>
+                    <input type="date" id="entryDate" value="2021-07-15">
+                    <div class="hint">用于入职当年的在职天数折算</div>
+                </div>
+                <div class="field">
+                    <label>已休年假小时数</label>
+                    <input type="number" id="usedLegalHours" value="8.0" step="0.5" min="0">
+                    <div class="hint">本年度已休年假小时数，最小单位 0.5 小时</div>
+                </div>
+                <div class="field">
+                    <label>选择测算的日期</label>
+                    <input type="date" id="targetDate">
+                    <div class="hint">用于计算该日期所在年份、月份对应的可用额度</div>
+                </div>
+                <div class="field action-field">
+                    <label>&nbsp;</label>
+                    <div class="btn-bar">
+                        <button class="btn-calc" id="calcBtn">测算</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-section" id="resultArea">
+            <div class="summary-card" id="dynamicSummary">
+                <div style="text-align:center; padding:20px;">请完善信息后点击测算</div>
+            </div>
+            <div class="footnote">
+                <span class="footnote-title">规则详解</span><br>
+                1. 法定年假计算规则：法定年假依据累计工作年限：满 1 年不满 10 年为 5 天，满 10 年不满 20 年为 10 天，20 年及以上为 15 天，不满 1 年为 0 天；满 1 年、10 年、20 年当年按周年日前后日历天数拆分折算。<br>
+                2. 福利年假计算规则：福利年假依据参加工作时间计算的社会工龄：不满 1 年为 7 天/年，满 1 年不满 10 年为 2 天/年，10 年及以上为 0 天/年；满 1 年、10 年当年按周年日前后日历天数拆分折算。<br>
+                3. 入职当年的法定年假和福利年假计算规则：入职当年的法定年假和福利年假都先按当年在职日历天数折算年度额度，再从入职月份起按月释放；非入职年份按 12 个月平均释放。<br>
+                4. 入职当月的法定年假和福利年假计算规则：如测算月份为入职当月，则从入职本公司日期起计算至当月月底，不展示入职前期间对应额度。<br>
+                5. 月初额度释放和当月可用额度计算规则：月初释放口径的当月可用额度按截至当月月底的日历天数累计值计算；若为负数则展示 0。<br>
+                6. 已休年假扣减规则：已休年假小时数优先扣减截至测算日期的法定年假额度；若已休小时数大于该法定额度，则扣完法定额度后，超出部分继续扣减截至测算日期的福利年假额度。<br>
+                7. 不同工时的计算规则：年假小时数分别按 8.5 小时/天和 7.5 小时/天两类工时折算，所有小时展示精确到 0.5 小时。
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const WORK_HOUR_TYPES = [
+            { key: 'h85', label: '8.5 小时工时', hoursPerDay: 8.5 },
+            { key: 'h75', label: '7.5 小时工时', hoursPerDay: 7.5 }
+        ];
+
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function formatDateInput(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function daysInYear(year) {
+            return Math.round((new Date(year + 1, 0, 1) - new Date(year, 0, 1)) / 86400000);
+        }
+
+        function roundHalf(value) {
+            return Math.round(value * 2) / 2;
+        }
+
+        function getLegalBaseDaysByServiceYears(years) {
+            if (years < 1) return 0;
+            if (years < 10) return 5;
+            if (years < 20) return 10;
+            return 15;
+        }
+
+        function getLegalBaseDaysOnDate(workStartDate, date) {
+            return getLegalBaseDaysByServiceYears(getServiceYears(workStartDate, date));
+        }
+
+        function getAnniversaryDate(startDate, years) {
+            return new Date(startDate.getFullYear() + years, startDate.getMonth(), startDate.getDate());
+        }
+
+        function countCalendarDays(startDate, endDate) {
+            if (endDate < startDate) return 0;
+            return Math.floor((endDate - startDate) / 86400000) + 1;
+        }
+
+        function getWeightedLegalDays(workStartDate, entryDate, targetDate, cutoffDate = null) {
+            if (!workStartDate || !entryDate || !targetDate) return 0;
+            const year = targetDate.getFullYear();
+            const yearStart = new Date(year, 0, 1);
+            const yearEnd = new Date(year, 11, 31);
+            const inServiceStart = entryDate.getFullYear() === year ? entryDate : yearStart;
+            const endDate = cutoffDate && cutoffDate < yearEnd ? cutoffDate : yearEnd;
+            if (endDate < inServiceStart) return 0;
+
+            const splitDates = [1, 10, 20]
+                .map(years => getAnniversaryDate(workStartDate, years))
+                .filter(date => date > inServiceStart && date <= endDate)
+                .sort((a, b) => a - b);
+
+            let currentStart = inServiceStart;
+            let totalDays = 0;
+            splitDates.forEach(splitDate => {
+                const segmentEnd = new Date(splitDate);
+                segmentEnd.setDate(segmentEnd.getDate() - 1);
+                totalDays += getLegalBaseDaysOnDate(workStartDate, currentStart) * countCalendarDays(currentStart, segmentEnd) / daysInYear(year);
+                currentStart = splitDate;
+            });
+            totalDays += getLegalBaseDaysOnDate(workStartDate, currentStart) * countCalendarDays(currentStart, endDate) / daysInYear(year);
+            return totalDays;
+        }
+
+        function getLegalAnnualDays(workStartDate, entryDate, targetDate) {
+            return getWeightedLegalDays(workStartDate, entryDate, targetDate);
+        }
+
+        function getLegalDaysByCalendarDate(workStartDate, entryDate, targetDate) {
+            return getWeightedLegalDays(workStartDate, entryDate, targetDate, targetDate);
+        }
+
+        function getServiceYears(startDate, targetDate) {
+            let years = targetDate.getFullYear() - startDate.getFullYear();
+            const monthCompare = targetDate.getMonth() - startDate.getMonth();
+            if (monthCompare < 0 || (monthCompare === 0 && targetDate.getDate() < startDate.getDate())) {
+                years--;
+            }
+            return Math.max(0, years);
+        }
+
+        function getWelfareBaseAnnualDays(workStartDate, targetDate) {
+            const serviceYears = getServiceYears(workStartDate, targetDate);
+            if (serviceYears < 1) return 7;
+            if (serviceYears < 10) return 2;
+            return 0;
+        }
+
+        function getWelfareBaseDaysOnDate(workStartDate, date) {
+            return getWelfareBaseAnnualDays(workStartDate, date);
+        }
+
+        function getWeightedWelfareDays(workStartDate, entryDate, targetDate, cutoffDate = null) {
+            if (!workStartDate || !entryDate || !targetDate) return 0;
+            const year = targetDate.getFullYear();
+            const yearStart = new Date(year, 0, 1);
+            const yearEnd = new Date(year, 11, 31);
+            const inServiceStart = entryDate.getFullYear() === year ? entryDate : yearStart;
+            const endDate = cutoffDate && cutoffDate < yearEnd ? cutoffDate : yearEnd;
+            if (endDate < inServiceStart) return 0;
+
+            const splitDates = [1, 10]
+                .map(years => getAnniversaryDate(workStartDate, years))
+                .filter(date => date > inServiceStart && date <= endDate)
+                .sort((a, b) => a - b);
+
+            let currentStart = inServiceStart;
+            let totalDays = 0;
+            splitDates.forEach(splitDate => {
+                const segmentEnd = new Date(splitDate);
+                segmentEnd.setDate(segmentEnd.getDate() - 1);
+                totalDays += getWelfareBaseDaysOnDate(workStartDate, currentStart) * countCalendarDays(currentStart, segmentEnd) / daysInYear(year);
+                currentStart = splitDate;
+            });
+            totalDays += getWelfareBaseDaysOnDate(workStartDate, currentStart) * countCalendarDays(currentStart, endDate) / daysInYear(year);
+            return totalDays;
+        }
+
+        function getWelfareAnnualDays(workStartDate, entryDate, targetDate) {
+            return getWeightedWelfareDays(workStartDate, entryDate, targetDate);
+        }
+
+        function getWelfareDaysByCalendarDate(workStartDate, entryDate, targetDate) {
+            return getWeightedWelfareDays(workStartDate, entryDate, targetDate, targetDate);
+        }
+
+        function getProratedAnnualDaysForEntryYear(baseDays, entryDate, targetDate) {
+            if (baseDays <= 0) return 0;
+            if (entryDate.getFullYear() !== targetDate.getFullYear()) return baseDays;
+            const year = targetDate.getFullYear();
+            const endOfYear = new Date(year, 11, 31);
+            const inServiceDays = Math.max(0, Math.floor((endOfYear - entryDate) / 86400000) + 1);
+            return baseDays * (inServiceDays / daysInYear(year));
+        }
+
+        function getCumulativeHoursByMonth(totalAnnualHours, targetMonth) {
+            if (totalAnnualHours <= 0) return 0;
+            const exact = totalAnnualHours * (targetMonth / 12);
+            const rounded = roundHalf(exact);
+            return Math.min(totalAnnualHours, Math.max(0, rounded));
+        }
+
+        function getCumulativeHoursByMonthFromEntry(totalAnnualHours, entryDate, targetYear, month) {
+            if (totalAnnualHours <= 0) return 0;
+            const startMonth = entryDate.getFullYear() === targetYear ? entryDate.getMonth() + 1 : 1;
+            if (month < startMonth) return 0;
+            const releaseMonths = 13 - startMonth;
+            const elapsedMonths = month - startMonth + 1;
+            return Math.min(totalAnnualHours, Math.max(0, roundHalf(totalAnnualHours * (elapsedMonths / releaseMonths))));
+        }
+
+        function getEntryMonthReleaseRatio(entryDate) {
+            const monthDays = new Date(entryDate.getFullYear(), entryDate.getMonth() + 1, 0).getDate();
+            const inServiceDays = monthDays - entryDate.getDate() + 1;
+            return Math.max(0, Math.min(1, inServiceDays / monthDays));
+        }
+
+        function getCumulativeHoursByMonthWithPartialEntryMonth(totalAnnualHours, entryDate, targetYear, month) {
+            if (totalAnnualHours <= 0) return 0;
+            const startMonth = entryDate.getFullYear() === targetYear ? entryDate.getMonth() + 1 : 1;
+            if (month < startMonth) return 0;
+            if (entryDate.getFullYear() !== targetYear) {
+                return getCumulativeHoursByMonthFromEntry(totalAnnualHours, entryDate, targetYear, month);
+            }
+
+            const entryMonthRatio = getEntryMonthReleaseRatio(entryDate);
+            const totalReleaseUnits = (12 - startMonth) + entryMonthRatio;
+            const elapsedReleaseUnits = (month - startMonth) + entryMonthRatio;
+            if (totalReleaseUnits <= 0) return totalAnnualHours;
+            return Math.min(totalAnnualHours, Math.max(0, roundHalf(totalAnnualHours * (elapsedReleaseUnits / totalReleaseUnits))));
+        }
+
+        function getCumulativeHoursByCalendarDate(totalAnnualHours, targetDate) {
+            if (totalAnnualHours <= 0) return 0;
+            const year = targetDate.getFullYear();
+            const startOfYear = new Date(year, 0, 1);
+            const elapsedDays = Math.floor((targetDate - startOfYear) / 86400000) + 1;
+            const exact = totalAnnualHours * (elapsedDays / daysInYear(year));
+            return Math.min(totalAnnualHours, Math.max(0, roundHalf(exact)));
+        }
+
+        function getWelfareHoursByCalendarDate(welfareTotalHours, entryDate, targetDate) {
+            if (welfareTotalHours <= 0) return 0;
+            const year = targetDate.getFullYear();
+            const startDate = entryDate.getFullYear() === year ? entryDate : new Date(year, 0, 1);
+            if (targetDate < startDate) return 0;
+            const endOfYear = new Date(year, 11, 31);
+            const totalEligibleDays = Math.floor((endOfYear - startDate) / 86400000) + 1;
+            const elapsedEligibleDays = Math.floor((targetDate - startDate) / 86400000) + 1;
+            const exact = welfareTotalHours * (elapsedEligibleDays / totalEligibleDays);
+            return Math.min(welfareTotalHours, Math.max(0, roundHalf(exact)));
+        }
+
+        function getCumulativeHoursByCalendarDateFromEntry(totalAnnualHours, entryDate, targetDate) {
+            if (totalAnnualHours <= 0) return 0;
+            const year = targetDate.getFullYear();
+            const startDate = entryDate.getFullYear() === year ? entryDate : new Date(year, 0, 1);
+            if (targetDate < startDate) return 0;
+            const endOfYear = new Date(year, 11, 31);
+            const totalEligibleDays = Math.floor((endOfYear - startDate) / 86400000) + 1;
+            const elapsedEligibleDays = Math.floor((targetDate - startDate) / 86400000) + 1;
+            const exact = totalAnnualHours * (elapsedEligibleDays / totalEligibleDays);
+            return Math.min(totalAnnualHours, Math.max(0, roundHalf(exact)));
+        }
+
+        function getEndOfMonthDate(year, month) {
+            return new Date(year, month, 0);
+        }
+
+        function capRoundedHours(hours, totalHours) {
+            return Math.min(totalHours, Math.max(0, roundHalf(hours)));
+        }
+
+        function getWelfareCumulativeHours(welfareTotalHours, entryDate, targetYear, month) {
+            if (welfareTotalHours <= 0) return 0;
+            return getCumulativeHoursByMonthWithPartialEntryMonth(welfareTotalHours, entryDate, targetYear, month);
+        }
+
+        function getAnnualProfile(workStart, entryDateStr, targetDate, hoursPerDay) {
+            const targetYear = targetDate.getFullYear();
+            const targetMonth = targetDate.getMonth() + 1;
+            const entryDate = parseLocalDate(entryDateStr);
+            const workStartDate = parseLocalDate(workStart);
+            const legalBaseDays = getLegalBaseDaysOnDate(workStartDate, targetDate);
+            const legalDays = getLegalAnnualDays(workStartDate, entryDate, targetDate);
+            const legalTotalHours = legalDays * hoursPerDay;
+            const welfareAnnualDays = getWelfareAnnualDays(workStartDate, entryDate, targetDate);
+            const welfareTotalHours = welfareAnnualDays * hoursPerDay;
+            const monthlySeries = [];
+            for (let month = 1; month <= 12; month++) {
+                const monthEndDate = getEndOfMonthDate(targetYear, month);
+                monthlySeries.push({
+                    month,
+                    legalCumulative: capRoundedHours(getLegalDaysByCalendarDate(workStartDate, entryDate, monthEndDate) * hoursPerDay, legalTotalHours),
+                    welfareCumulative: capRoundedHours(getWelfareDaysByCalendarDate(workStartDate, entryDate, monthEndDate) * hoursPerDay, welfareTotalHours)
+                });
+            }
+            return {
+                legalBaseDays,
+                legalTotalDays: legalDays,
+                legalTotalHours,
+                welfareAnnualDays,
+                welfareTotalHours,
+                welfareBaseDays: getWelfareBaseAnnualDays(workStartDate, targetDate),
+                serviceYears: getServiceYears(workStartDate, targetDate),
+                targetMonth,
+                monthlySeries
+            };
+        }
+
+        function applyUsedHoursDeduction(legalHours, welfareHours, usedHours) {
+            const usedFromLegal = Math.min(legalHours, usedHours);
+            const remainingUsed = Math.max(0, usedHours - usedFromLegal);
+            return {
+                legal: Math.max(0, roundHalf(legalHours - usedFromLegal)),
+                welfare: Math.max(0, roundHalf(welfareHours - remainingUsed)),
+                usedFromLegal: roundHalf(usedFromLegal),
+                usedFromWelfare: roundHalf(Math.min(welfareHours, remainingUsed))
+            };
+        }
+
+        function getAvailableAtMonth(profile, targetMonth, usedLegalHours) {
+            if (targetMonth < 1 || targetMonth > 12) return 0;
+            const monthData = profile.monthlySeries[targetMonth - 1];
+            return applyUsedHoursDeduction(monthData.legalCumulative, monthData.welfareCumulative, usedLegalHours);
+        }
+
+        function formatHours(hours) {
+            const rounded = roundHalf(hours);
+            if (Number.isInteger(rounded)) return rounded + ".0";
+            return rounded.toFixed(1);
+        }
+
+        function formatDays(days) {
+            const rounded = Math.round(days * 100) / 100;
+            return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+        }
+
+        function formatDaysFixed2(days) {
+            return (Math.round(days * 100) / 100).toFixed(2);
+        }
+
+        function renderAll(workStart, entryDate, targetDateStr, usedLegalInput) {
+            let usedLegalHours = parseFloat(usedLegalInput);
+            if (isNaN(usedLegalHours)) usedLegalHours = 0;
+            usedLegalHours = Math.max(0, roundHalf(usedLegalHours));
+
+            const targetDate = parseLocalDate(targetDateStr);
+            const profiles = WORK_HOUR_TYPES.map(type => {
+                const profile = getAnnualProfile(workStart, entryDate, targetDate, type.hoursPerDay);
+                const targetMonthData = profile.monthlySeries[profile.targetMonth - 1];
+                const legalByCalendarDate = getLegalDaysByCalendarDate(parseLocalDate(workStart), parseLocalDate(entryDate), targetDate) * type.hoursPerDay;
+                const welfareByCalendarDate = getWelfareDaysByCalendarDate(parseLocalDate(workStart), parseLocalDate(entryDate), targetDate) * type.hoursPerDay;
+                const dateAvailable = applyUsedHoursDeduction(legalByCalendarDate, welfareByCalendarDate, usedLegalHours);
+                return {
+                    ...type,
+                    profile,
+                    targetMonthData,
+                    available: getAvailableAtMonth(profile, profile.targetMonth, usedLegalHours),
+                    legalByCalendarDate,
+                    welfareByCalendarDate,
+                    dateAvailable
+                };
+            });
+            const primary = profiles[0];
+            const targetMonthNum = primary.profile.targetMonth;
+            const targetMonthData = primary.targetMonthData;
+            const monthNames = ['1 月','2 月','3 月','4 月','5 月','6 月','7 月','8 月','9 月','10 月','11 月','12 月'];
+            const targetMonthName = monthNames[targetMonthNum - 1];
+
+            document.getElementById('dynamicSummary').innerHTML = `
+                <div class="metrics">
+                    ${profiles.map(item => `
+                        <div class="metric-group">
+                            <div class="metric-group-title">${item.label}（1 天 = ${item.hoursPerDay} 小时）</div>
+                            <div class="metric-row">
+                                <div class="metric-column">
+                                    <div class="metric-column-title">法定年假</div>
+                                    <div class="metric-stack">
+                                        <div class="metric"><div class="metric-label">法定年假当年总额度</div><div class="metric-value">${formatDaysFixed2(item.profile.legalTotalDays)} 天 <small>(${formatHours(item.profile.legalTotalHours)} h)</small></div></div>
+                                        <div class="metric"><div class="metric-label">法定年假当月可用额度</div><div class="metric-value">${formatHours(item.available.legal)} h</div></div>
+                                    </div>
+                                </div>
+                                <div class="metric-column">
+                                    <div class="metric-column-title">福利年假</div>
+                                    <div class="metric-stack">
+                                        <div class="metric"><div class="metric-label">福利年假当年总额度</div><div class="metric-value">${formatDays(item.profile.welfareAnnualDays)} 天 <small>(${formatHours(item.profile.welfareTotalHours)} h)</small></div></div>
+                                        <div class="metric"><div class="metric-label">福利年假当月可用额度</div><div class="metric-value">${formatHours(item.available.welfare)} h</div></div>
+                                    </div>
+                                </div>
+                                <div class="metric-column">
+                                    <div class="metric-column-title">截至测算日</div>
+                                    <div class="metric-stack">
+                                        <div class="metric"><div class="metric-label">截至测算日期的法定年假额度</div><div class="metric-value">${formatHours(item.dateAvailable.legal)} h</div></div>
+                                        <div class="metric"><div class="metric-label">截至测算日期的福利年假额度</div><div class="metric-value">${formatHours(item.dateAvailable.welfare)} h</div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="used-info">
+                    <span>${targetDateStr}（${targetMonthName}）月初释放口径：8.5h 工时法定累计 ${formatHours(targetMonthData.legalCumulative)} h，福利累计 ${formatHours(targetMonthData.welfareCumulative)} h</span>
+                    <span>截至测算日期原始额度：8.5h 工时法定 ${formatHours(primary.legalByCalendarDate)} h，福利 ${formatHours(primary.welfareByCalendarDate)} h</span>
+                    <span>已休年假小时数：<strong>${formatHours(usedLegalHours)} h</strong></span>
+                    <span>扣减顺序：先扣法定 ${formatHours(primary.dateAvailable.usedFromLegal)} h，再扣福利 ${formatHours(primary.dateAvailable.usedFromWelfare)} h</span>
+                    <span>社会工龄：${primary.profile.serviceYears} 年；福利年假基准：${primary.profile.welfareBaseDays} 天/年</span>
+                    ${primary.dateAvailable.legal <= 0 && usedLegalHours > primary.legalByCalendarDate ? '<span class="warning-note">8.5h 工时下，已休年假小时数已超过截至测算日期的法定年假额度，超出部分已继续扣减福利年假额度。</span>' : ''}
+                </div>
+            `;
+        }
+
+        function getFormDataAndValidate() {
+            const workStart = document.getElementById('workStartDate').value;
+            const entryDate = document.getElementById('entryDate').value;
+            const targetDate = document.getElementById('targetDate').value;
+            let usedLegalHours = document.getElementById('usedLegalHours').value;
+
+            if (!workStart || !entryDate || !targetDate) {
+                alert('请完整填写参加工作时间、入职时间与测算日期');
+                return null;
+            }
+            let usedLegalVal = normalizeUsedHours(usedLegalHours, 'usedLegalHours', '已休年假小时数');
+            if (usedLegalVal === null) return null;
+
+            const workDateObj = parseLocalDate(workStart);
+            const entryDateObj = parseLocalDate(entryDate);
+            const targetDateObj = parseLocalDate(targetDate);
+            if (workDateObj > entryDateObj) {
+                if (!confirm('入职时间早于参加工作时间？法定年假仍以参加工作时间计算累计工龄，继续计算吗？')) return null;
+            }
+            if (targetDateObj < entryDateObj) {
+                alert('测算日期不能早于入职本公司时间');
+                return null;
+            }
+            return { workStart, entryDate, targetDate, usedLegalHours: usedLegalVal };
+        }
+
+        function normalizeUsedHours(value, inputId, label) {
+            let parsed = parseFloat(value);
+            if (isNaN(parsed)) parsed = 0;
+            if (parsed % 0.5 !== 0) {
+                const rounded = roundHalf(parsed);
+                if (confirm(`${label}最小单位为 0.5 小时，已自动将 ${parsed} 调整为 ${rounded} 小时。`)) {
+                    document.getElementById(inputId).value = rounded;
+                    parsed = rounded;
+                } else {
+                    return null;
+                }
+            }
+            return Math.max(0, parsed);
+        }
+
+        const calcBtn = document.getElementById('calcBtn');
+        function updateDashboard() {
+            const data = getFormDataAndValidate();
+            if (!data) return;
+            renderAll(data.workStart, data.entryDate, data.targetDate, data.usedLegalHours);
+        }
+
+        calcBtn.addEventListener('click', updateDashboard);
+
+        const autoIds = ['workStartDate', 'entryDate', 'targetDate', 'usedLegalHours'];
+        autoIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('change', () => updateDashboard());
+                el.addEventListener('input', () => {
+                    if (id !== 'usedLegalHours') {
+                        updateDashboard();
+                    }
+                });
+            }
+        });
+
+        ['usedLegalHours'].forEach(id => {
+            const input = document.getElementById(id);
+            if (input) input.addEventListener('blur', () => updateDashboard());
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (document.getElementById('workStartDate').value === '') document.getElementById('workStartDate').value = '2017-04-01';
+            if (document.getElementById('entryDate').value === '') document.getElementById('entryDate').value = '2021-07-15';
+            if (document.getElementById('targetDate').value === '') document.getElementById('targetDate').value = formatDateInput(new Date());
+            if (document.getElementById('usedLegalHours').value === '') document.getElementById('usedLegalHours').value = '8.0';
+            updateDashboard();
+        });
+    })();
+</script>
+</body>
+</html>
